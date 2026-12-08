@@ -16,6 +16,17 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: node scripts/smoke-test.js
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Start Nginx with built site
+        run: |
+          docker run --rm -d --name shbdk-preview -p 127.0.0.1:8080:80 -v "$PWD/dist:/usr/share/nginx/html:ro" -v "$PWD/nginx.conf:/etc/nginx/nginx.conf:ro" nginx:alpine
+          curl --retry 8 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8080/index.html > /dev/null
+      - run: node scripts/browser-test.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-preview
+          path: preview/
       - uses: actions/upload-artifact@v4
         with:
           name: static-site
