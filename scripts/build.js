@@ -364,10 +364,69 @@ const build = async () => {
   console.log('✓ Создали projects.html');
 
   // Generate a root-relative 404 page for nested missing URLs.
-  const errorPage = renderTemplate(loadTemplate('404'), {
-    bearImage: fs.readFileSync(path.join(ROOT,'public/assets/dev-bear.webp')).toString('base64')
-  });
-  await fs.writeFile(path.join(ROOT,'dist/404.html'), errorPage);
+  const winterErrors = [
+  [
+    403,
+    "FORBIDDEN",
+    "Сюда пока нельзя.",
+    "Доступ к этой странице ограничен. Если у тебя должен быть доступ, обратись к администратору сервиса.",
+    "Медведь с ключом у закрытой двери"
+  ],
+  [
+    404,
+    "NOT FOUND",
+    "Кажется, мы свернули не туда.",
+    "Такой страницы нет. Возможно, она переехала, была удалена или мы просто свернули на зимнюю тропу.",
+    "Медведь с картой на развилке лесных троп"
+  ],
+  [
+    429,
+    "TOO MANY REQUESTS",
+    "Слишком много запросов.",
+    "Слишком много запросов за короткий промежуток времени. Подожди немного, прежде чем попробовать снова.",
+    "Медведь за ноутбуком среди стопок писем"
+  ],
+  [
+    500,
+    "INTERNAL SERVER ERROR",
+    "Что-то пошло не так.",
+    "На сервере произошла внутренняя ошибка. Попробуй вернуться немного позже.",
+    "Медведь ремонтирует серверную стойку"
+  ],
+  [
+    502,
+    "BAD GATEWAY",
+    "Связь с сервисом потеряна.",
+    "Шлюз не смог получить корректный ответ от сервиса. Возможно, тот перезапускается или временно недоступен.",
+    "Медведь проверяет сетевой кабель"
+  ],
+  [
+    503,
+    "SERVICE UNAVAILABLE",
+    "Берлога временно закрыта.",
+    "Сервис временно недоступен: возможны технические работы или повышенная нагрузка. Попробуй зайти позже.",
+    "Медведь отдыхает в кресле рядом с сервером"
+  ],
+  [
+    504,
+    "GATEWAY TIMEOUT",
+    "Ответ где-то задержался.",
+    "Сервис не успел ответить вовремя. Попробуй повторить запрос немного позже.",
+    "Медведь ждёт ответа от сервера в украшенном к Новому году кабинете"
+  ]
+];
+  const winterTemplate = loadTemplate('error-winter');
+  for (const [code, reason, heading, description, alt] of winterErrors) {
+    const errorPage = code === 404 && process.env.SHBDK_ERROR_THEME === 'classic'
+      ? renderTemplate(loadTemplate('404'), {
+          bearImage: fs.readFileSync(path.join(ROOT,'public/assets/dev-bear.webp')).toString('base64')
+        })
+      : renderTemplate(winterTemplate, {
+          code, reason, heading, description, alt,
+          bearImage: fs.readFileSync(path.join(ROOT,'assets/winter-errors',code+'.webp')).toString('base64')
+        });
+    await fs.writeFile(path.join(ROOT,'dist',code+'.html'), errorPage);
+  }
 
   // Копирование VLESS инструкции
   const vlessSource = path.join(ROOT, 'vless_instructions.html');

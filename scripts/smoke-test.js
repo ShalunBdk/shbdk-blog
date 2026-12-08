@@ -24,3 +24,10 @@ for (const file of ['index.html','snippets.html','projects.html','404.html',...p
   }
 }
 console.log('Smoke test passed: '+posts.length+' notes, navigation, static assets and 404.');
+
+for(const code of [403,404,429,500,502,503,504]){
+  const html=read(code+'.html');
+  assert.ok(html.includes('<style>') && html.includes('src="data:image/webp;base64,'), code+' must be self-contained');
+  assert.ok(!html.includes('rel="stylesheet"'), code+' must not depend on external CSS');
+  assert.ok(html.includes('href="/index.html"'));
+}
