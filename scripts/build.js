@@ -163,16 +163,37 @@ const loadProjects = async () => {
 };
 
 // Генерация карточек постов для главной страницы
+const categories = [["Linux","linux|ubuntu|debian|ufw|ssh|fail2ban"],["Docker","docker|compose|container"],["Kubernetes","kubernetes|k8s|helm|ingress"],["CI/CD","ci/cd|gitlab|pipeline"],["Сети","networking|network|сеть|wifi|unifi|ubiquiti"],["Мониторинг","monitoring|zabbix|prometheus|grafana"],["Windows","windows|microsoft|office|kms|diskpart"],["Безопасность","security|безопасность|ufw|fail2ban"]];
+const categoriesFor = post => {
+  const subject = [post.title, post.slug, ...tagsFor(post)].join(' ').toLowerCase();
+  return categories.filter(([,pattern]) => new RegExp(pattern,'i').test(subject)).map(([name])=>name);
+};
+const topicFor = post => {
+  const slug = post.slug.toLowerCase();
+  if (slug.includes('docker')) return 'docker';
+  if (slug.includes('kubernetes')) return 'kubernetes';
+  if (slug.includes('gitlab')) return 'gitlab';
+  if (slug.includes('zabbix')) return 'zabbix';
+  if (slug.includes('kms')) return 'kms';
+  if (slug.includes('windows')) return 'windows';
+  if (slug.includes('unifi')) return 'unifi';
+  if (slug.includes('linux')) return 'linux';
+  return 'default';
+};
 const generatePostCards = posts => posts.map(post => `
-  <article class="post-card" data-title="${esc(post.title)}" data-date="${new Date(post.date).getTime()}" data-tags="${esc(JSON.stringify(tagsFor(post)))}">
-    <h3 class="post-title"><a href="posts/${encodeURIComponent(post.slug)}.html">${esc(post.title)}</a></h3>
+  <article class="post-card" data-title="${esc(post.title)}" data-date="${new Date(post.date).getTime()}" data-tags="${esc(JSON.stringify(tagsFor(post)))}" data-categories="${esc(JSON.stringify(categoriesFor(post)))}">
+    <img class="post-thumb" src="./assets/topics/${topicFor(post)}.svg" alt="" width="98" height="98" loading="lazy">
+    <div class="post-body"><h3 class="post-title"><a href="posts/${encodeURIComponent(post.slug)}.html">${esc(post.title)}</a></h3>
     <p class="post-excerpt">${esc(post.excerpt)}</p>
-    <div class="post-meta"><span>${esc(formatDate(post.date))}</span><span>${post.readingTime} мин. чтения</span></div>
     <div class="post-tags">${tagsFor(post).map(tag => `<span class="tag">${esc(tag)}</span>`).join('')}</div>
+    <div class="post-meta"><span>${esc(formatDate(post.date))}</span><span>${post.readingTime} мин. чтения</span></div></div>
   </article>`).join('\n');
 const generateTagFilters = posts => [...new Set(posts.flatMap(tagsFor))]
   .sort((a,b) => a.localeCompare(b,'ru'))
   .map(tag => `<button type="button" class="filter" data-tag="${esc(tag)}" aria-pressed="false">${esc(tag)}</button>`).join('');
+const generateCategoryFilters = posts => categories.map(([name]) => [name,posts.filter(p=>categoriesFor(p).includes(name)).length])
+  .filter(([,count])=>count>0)
+  .map(([name,count])=>`<button type="button" class="category" data-category="${esc(name)}" aria-pressed="false"><span>${esc(name)}</span><small>${count}</small></button>`).join('');
 
 // Генерация карточек сниппетов
 const generateSnippetCards = (snippets) => {
@@ -269,7 +290,8 @@ const build = async () => {
   const homeContent = renderTemplate(homeTemplate, {
     postCards: generatePostCards(posts),
     postCount: posts.length,
-    tagFilters: generateTagFilters(posts)
+    tagFilters: generateTagFilters(posts),
+    categoryFilters: generateCategoryFilters(posts)
   });
   const homePage = renderTemplate(baseTemplate, {
     title: 'shbdk.ru — Заметки инженера',
@@ -342,9 +364,8 @@ const build = async () => {
   console.log('✓ Создали projects.html');
 
   // Generate a root-relative 404 page for nested missing URLs.
-  const errorPage = renderTemplate(baseTemplate, {
-    title: '404 — shbdk.ru', activeNav: '', basePath: '',
-    content: loadTemplate('404')
+  const errorPage = renderTemplate(loadTemplate('404'), {
+    bearImage: fs.readFileSync(path.join(ROOT,'public/assets/dev-bear.webp')).toString('base64')
   });
   await fs.writeFile(path.join(ROOT,'dist/404.html'), errorPage);
 

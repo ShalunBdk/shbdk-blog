@@ -8,7 +8,9 @@ const home = read('index.html');
 assert.equal((home.match(/class="post-card"/g)||[]).length,posts.length,'Every note must appear on home');
 assert.ok(home.includes('id="search"') && home.includes('id="filters"'));
 assert.ok(read('404.html').includes('href="/index.html"'));
-assert.ok(read('404.html').includes('href="/styles/theme.css"'));
+assert.ok(read('404.html').includes('<style>') && read('404.html').includes('src="data:image/webp;base64,'));
+assert.ok(!read('404.html').includes('rel="stylesheet"'),'404 must render without external CSS');
+assert.ok(home.includes('data-category=""') && home.includes('class="post-thumb"'));
 for (const file of ['index.html','snippets.html','projects.html','404.html',...posts.map(p=>'posts/'+p)]) {
   const html = read(file);
   assert.ok(html.includes('id="main"'),file);

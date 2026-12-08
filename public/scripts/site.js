@@ -4,16 +4,20 @@ const posts = document.getElementById('posts');
 if (input && posts) {
   const cards = Array.from(posts.querySelectorAll('.post-card'));
   const filters = Array.from(document.querySelectorAll('[data-tag]'));
+  const categories = Array.from(document.querySelectorAll('[data-category]'));
+  const title = document.getElementById('catalog-title');
   const sort = document.getElementById('sort');
   const count = document.getElementById('note-count');
   const empty = document.getElementById('empty');
   let tag = '';
+  let category = '';
   const norm = s => s.toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
   const render = () => {
     const words = norm(input.value).split(/\s+/).filter(Boolean);
     let shown = 0;
     for (const card of cards) {
-      const match = (!tag || JSON.parse(card.dataset.tags).includes(tag)) &&
+      const match = (!category || JSON.parse(card.dataset.categories).includes(category)) &&
+        (!tag || JSON.parse(card.dataset.tags).includes(tag)) &&
         words.every(word => norm(card.textContent).includes(word));
       card.hidden = !match;
       if (match) shown++;
@@ -24,16 +28,19 @@ if (input && posts) {
     posts.append(...ordered);
     count.textContent = 'Показано ' + shown + ' из ' + cards.length;
     empty.hidden = shown !== 0;
+    title.textContent = category || 'Все заметки';
+    categories.forEach(btn=>{const active=btn.dataset.category===category;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));});
     filters.forEach(btn => {
       const active = btn.dataset.tag === tag;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
   };
-  filters.forEach(btn => btn.addEventListener('click', () => {tag = btn.dataset.tag; render();}));
+  filters.forEach(btn => btn.addEventListener('click', () => {tag = tag===btn.dataset.tag?'':btn.dataset.tag; render();}));
+  categories.forEach(btn => btn.addEventListener('click',()=>{category=btn.dataset.category;tag='';render();}));
   input.addEventListener('input', render);
   sort.addEventListener('change', render);
-  document.getElementById('reset').addEventListener('click', () => {input.value=''; tag=''; sort.value='new'; render(); input.focus();});
+  document.getElementById('reset').addEventListener('click', () => {input.value=''; tag=''; category=''; sort.value='new'; render(); input.focus();});
   render();
 }
 async function copyText(text) {
